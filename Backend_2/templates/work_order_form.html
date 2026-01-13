@@ -1,0 +1,32 @@
+<div class="work-order-form-container">
+    <form id="work-order-form" method="POST" action="{{ url_for('create_work_order') }}">
+        {{ form.hidden_tag() }}
+        
+        <div class="form-group">
+            <label>{{ form.machine_name.label }}:</label>
+            {{ form.machine_name(class="form-control", readonly="true") }}
+        </div>
+        
+        <div class="form-group">
+            <label>{{ form.priority.label }}:</label>
+            {{ form.priority(class="form-control") }}
+        </div>
+        
+        <div class="form-group">
+            <label>{{ form.assigned_to.label }}:</label>
+            {{ form.assigned_to(class="form-control") }}
+        </div>
+        
+        <div class="form-group">
+            <label>{{ form.description.label }}:</label>
+            {{ form.description(class="form-control", rows="4") }}
+        </div>
+        
+        <button type="submit" class="action-button primary">
+            {{ form.submit.label }}
+        </button>
+        <button type="button" class="action-button" onclick="closeWorkOrderModal()">
+            Cancel
+        </button>
+    </form>
+</div>

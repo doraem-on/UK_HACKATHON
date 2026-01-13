@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>ForgeAI: Enterprise Twin</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.1/dist/chart.min.js"></script>
+    <!-- Three.js for 3D Visualization -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- FontAwesome -->
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+</head>
+<body>
+    <!-- TOP METRICS BAR -->
+    <div class="top-metrics-bar">
+        <div class="metric-item">
+            <span class="metric-label">System Health</span>
+            <span class="metric-value" style="color:#2ecc71">OPTIMAL</span>
+        </div>
+        <div class="metric-item">
+            <span class="metric-label">PMS Index</span>
+            <span class="metric-value" id="fleet-pms-score">94/100</span>
+        </div>
+        <div class="metric-item">
+            <span class="metric-label">Active Shift</span>
+            <span class="metric-value">Shift A</span>
+        </div>
+        <div class="metric-item">
+            <span class="metric-label">AI Core</span>
+            <span class="metric-value" style="color:#3b82f6">ONLINE</span>
+        </div>
+    </div>
+
+    <div class="header">
+        <div class="brand-title">
+            <h1>ForgeAI <span class="version-tag">ENT</span></h1>
+        </div>
+        <div class="header-actions">
+            <!-- Improved Colored Buttons -->
+            <button id="resilience-mode-btn" class="btn btn-warning">
+                ⚠️ Resilience Mode
+            </button>
+            <button class="status-indicator critical hidden">CRITICAL FAILURE</button>
+            <button id="maintenance-mode-btn" class="btn btn-primary">
+                🛠️ Maintenance Mode
+            </button>
+        </div>
+        <div class="user-info">
+            <span>Operator: {{ username }}</span>
+            <a href="{{ url_for('logout') }}" class="logout-link">Logout</a>
+        </div>
+    </div>
+    
+    <div class="machine-selector">
+        <label for="machine-select">Target Asset:</label>
+        <select id="machine-select">
+            {% for machine in machine_names %}
+                <option value="{{ machine }}" {% if machine == default_machine.name %}selected{% endif %}>{{ machine }}</option>
+            {% endfor %}
+        </select>
+        <button id="view-passport-btn" class="btn btn-info small">📄 Passport</button>
+        <button id="ota-update-btn" class="btn btn-purple small">📡 OTA Push</button>
+    </div>
+    
+    <div id="main-dashboard-view">
+        <div class="dashboard-grid">
+            <!-- Predictive Maintenance -->
+            <div class="panel predictive-maintenance">
+                <h2>PREDICTIVE ANALYTICS</h2>
+                <div class="machine-health-status {{ default_machine.status.lower() }}">
+                    <span id="machine-health">{{ default_machine.status }}</span>
+                </div>
+                <div class="pms-display">
+                    PMS: <span id="machine-pms">{{ default_machine.pms_score }}</span>
+                </div>
+                <div class="metric-row">
+                    <span>Temp: <b id="temp-value">{{ default_machine.temp }}</b>°C</span>
+                    <span>Vib: <b id="vibration-value">{{ default_machine.vibration }}</b> mm/s</span>
+                </div>
+                <div class="timeline-box">
+                    <p>Est. Failure In:</p>
+                    <span class="forecast-days" id="forecast-days">{{ default_machine.forecast_days }} Days</span>
+                </div>
+            </div>
+
+            <!-- Vision QA -->
+            <div class="panel vision-qa">
+                <h2>COMPUTER VISION QA</h2>
+                <p>Live Scan Analysis:</p>
+                <div id="qa-latest-result" class="defect-status {{ 'high' if 'HIGH' in default_machine.qa_latest_result else 'low' }}">
+                    {{ default_machine.qa_latest_result }}
+                </div>
+                <div class="heatmap-placeholder">
+                    <div class="scan-line"></div>
+                    <span>AI Confidence: 99.1%</span>
+                </div>
+            </div>
+
+            <!-- Supply Chain -->
+            <div class="panel supply-chain">
+                <h2>SUPPLY CHAIN SYNCH</h2>
+                <p>Critical Part: <span id="part-name">{{ default_machine.primary_part_name }}</span></p>
+                <p>Stock Level: <span id="part-stock">{{ default_machine.primary_part_stock }}</span></p>
+                <hr class="divider">
+                <p>Supplier Risk:</p>
+                <div class="risk-bar-container">
+                    <div class="risk-bar" id="supplier-risk-bar" style="width: {{ default_machine.supplier.risk_score }}%;"></div>
+                </div>
+                <p class="small-text">Score: <span id="supplier-score">{{ default_machine.supplier.risk_score }}</span> | Delay: <span id="supplier-delay">{{ default_machine.supplier.delivery_delay }}</span></p>
+            </div>
+            
+            <!-- Cost Impact -->
+            <div class="panel cost-dashboard">
+                <h2>FINANCIAL IMPACT</h2>
+                <div class="cost-row">
+                    <span>Downtime:</span>
+                    <span class="cost-val" id="cost-downtime">${{ default_machine.cost_impact.downtime_cost }}/h</span>
+                </div>
+                <div class="cost-row">
+                    <span>Prod. Loss:</span>
+                    <span class="cost-val" id="cost-production">${{ default_machine.cost_impact.production_loss }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3D VISUALIZATION SECTION -->
+        <div class="section-container">
+            <h2>✨ ForgeAI: 3D Live Twin</h2>
+            <div class="simulation-grid">
+                <div class="simulation-panel">
+                    <h3>Real-time Digital Replica</h3>
+                    <!-- THIS IS THE NEW 3D CANVAS CONTAINER -->
+                    <div id="three-container" class="viewer-3d-container"></div>
+                    
+                    <div class="fault-replay-container">
+                        <label>⏪ Time Travel Replay (-24h)</label>
+                        <input type="range" id="timeline-scrubber" min="0" max="23" value="23">
+                        <div class="scrubber-labels">
+                            <span>Past</span>
+                            <span id="replay-time-display">LIVE</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="simulation-panel">
+                    <h3>Physics Stress Simulation</h3>
+                    <div class="stress-test-controls">
+                        <button class="btn btn-danger small" onclick="triggerStressTest('overheat')">🔥 Overheat</button>
+                        <button class="btn btn-warning small" onclick="triggerStressTest('imbalance')">⚖️ Imbalance</button>
+                        <button class="btn btn-info small" onclick="triggerStressTest('coolant')">💧 Coolant</button>
+                        <button class="btn btn-purple small" onclick="triggerStressTest('load')">⚡ Load Spike</button>
+                    </div>
+                    
+                    <hr class="divider">
+                    <div id="simulation-result" class="result-box">
+                        <span id="predicted-impact">Ready for stress test...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CHARTS -->
+        <div class="section-container">
+            <div class="chart-grid">
+                <div class="chart-panel">
+                    <h3>Temperature Telemetry</h3>
+                    <canvas id="temp-chart"></canvas>
+                </div>
+                <div class="chart-panel audit-panel">
+                    <h3>Immutable Audit Log</h3>
+                    <div class="audit-list" id="audit-list">
+                        {% for log in audit_trail %}
+                        <div class="audit-item">
+                            <span class="audit-time">{{ log.timestamp.split(' ')[1] }}</span>
+                            <span class="audit-action">{{ log.action }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Chat Widget -->
+    <div id="chat-widget">
+        <div id="chat-header">💬 ForgeAI Assistant</div>
+        <div id="chat-body">
+            <div class="chat-msg bot">Systems online. Awaiting query.</div>
+        </div>
+        <div id="chat-input-area">
+            <input type="text" id="chat-input" placeholder="Query system...">
+            <button id="chat-send">Send</button>
+        </div>
+    </div>
+
+    <!-- Maintenance Overlay -->
+    <div id="maintenance-suggestion-area" class="suggestion-box hidden">
+        <h2>🛠️ ForgeAI Diagnostics</h2>
+        <div class="root-cause-panel">
+            <h3>Root Cause Analysis:</h3>
+            <span id="root-cause-prob"></span>
+        </div>
+        <div id="ai-suggestions-content"></div>
+        <button id="exit-maintenance-btn" class="btn btn-primary">Resume Operations</button>
+    </div>
+
+    <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+</body>
+</html>

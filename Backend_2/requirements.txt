@@ -1,0 +1,8 @@
+flask
+werkzeug
+flask-session
+pandas
+numpy
+flask-wtf
+
+

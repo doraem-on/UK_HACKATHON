@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Login - ForgeAI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body class="login-body">
+    <div class="login-card">
+        <div class="brand-glow">
+            <h2>ForgeAI</h2>
+        </div>
+        <p>Industrial Autonomous Twin System</p>
+        
+        {% if error %}
+            <div class="error-banner">
+                {{ error }}
+            </div>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('login') }}">
+            <input type="text" name="username" class="login-input" placeholder="Operator ID" required>
+            <input type="password" name="password" class="login-input" placeholder="Access Key" required>
+            <button type="submit" class="login-btn">INITIALIZE FORGE CORE</button>
+        </form>
+        
+        <div class="login-footer">
+            Powered by Neural-Symbolic AI • v5.0.1
+        </div>
+    </div>
+</body>
+</html>
